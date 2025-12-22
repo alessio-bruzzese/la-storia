@@ -49,6 +49,10 @@ const AdminDashboard = () => {
         }
     }, [hours]);
 
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, []);
+
     if (authLoading) return <div className="flex justify-center items-center h-screen"><Loader2 className="animate-spin" /></div>;
     if (!user) return <Navigate to="/" />;
 
