@@ -1,0 +1,421 @@
+import React, { useState, useEffect } from 'react';
+import { useMenu, MenuItem } from '../hooks/useMenu';
+import { useHours, Hours } from '../hooks/useHours';
+import { useAuth } from '../context/AuthContext';
+import { Navigate } from 'react-router-dom';
+import { Plus, Edit, Trash2, Save, Loader2, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+
+const categories = [
+    'Classiques',
+    'Pizzas by Flo',
+    'Spécialités Tomate',
+    'Spécialités Crème',
+    'Pizza du Mois',
+    'Pizzas Frites',
+    'Desserts',
+    'Boissons'
+];
+
+const AdminDashboard = () => {
+    const { user, loading: authLoading } = useAuth();
+    const { menuItems, loading: menuLoading, addMenuItem, updateMenuItem, deleteMenuItem, seedDatabase } = useMenu();
+    const { hours, updateHours } = useHours();
+
+    const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+    const [isAdding, setIsAdding] = useState(false);
+    const [newItem, setNewItem] = useState<MenuItem>({
+        name: '',
+        ingredients: '',
+        price: '',
+        category: 'Classiques',
+        isVegetarian: false,
+        isPopular: false
+    });
+
+    const [editingHours, setEditingHours] = useState<Hours | null>(null);
+    const [activeTab, setActiveTab] = useState<'menu' | 'hours'>('menu');
+    const [notification, setNotification] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
+
+    const showNotification = (message: string) => {
+        setNotification({ message, visible: true });
+        setTimeout(() => {
+            setNotification(prev => ({ ...prev, visible: false }));
+        }, 3000);
+    };
+
+    useEffect(() => {
+        if (hours) {
+            setEditingHours(hours);
+        }
+    }, [hours]);
+
+    if (authLoading) return <div className="flex justify-center items-center h-screen"><Loader2 className="animate-spin" /></div>;
+    if (!user) return <Navigate to="/" />;
+
+    const handleAddItem = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await addMenuItem(newItem);
+        setIsAdding(false);
+        setNewItem({ name: '', ingredients: '', price: '', category: 'Classiques', isVegetarian: false, isPopular: false });
+        showNotification('Élément ajouté avec succès !');
+    };
+
+    const handleUpdateItem = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (editingItem && editingItem.id) {
+            await updateMenuItem(editingItem.id, editingItem);
+            setEditingItem(null);
+            showNotification('Élément mis à jour avec succès !');
+        }
+    };
+
+    const handleDeleteItem = async (id: string) => {
+        if (window.confirm('Êtes-vous sûr de vouloir supprimer cet élément ?')) {
+            await deleteMenuItem(id);
+            showNotification('Élément supprimé avec succès !');
+        }
+    };
+
+    const handleUpdateHours = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (editingHours) {
+            await updateHours(editingHours);
+            showNotification('Horaires mis à jour avec succès !');
+        }
+    };
+
+    const filteredItems = (category: string) => menuItems.filter(item => item.category === category);
+
+    return (
+        <div className="min-h-screen relative">
+            <div className="absolute inset-0 z-0">
+                <img
+                    src="https://i.imgur.com/TlPp0Fy.jpeg"
+                    alt="Background"
+                    className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black/60 fixed"></div>
+            </div>
+
+            <div className="relative z-10 container mx-auto px-4 py-8 pt-28">
+                <div className="flex justify-between items-center mb-8 bg-white/90 p-6 rounded-lg shadow-lg backdrop-blur-sm">
+                    <h1 className="text-3xl font-bold text-gray-800">Tableau de bord Administrateur</h1>
+                    <div className="flex space-x-2">
+                        <button
+                            onClick={() => setActiveTab('menu')}
+                            className={`px-4 py-2 rounded ${activeTab === 'menu' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}
+                        >
+                            Menu
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('hours')}
+                            className={`px-4 py-2 rounded ${activeTab === 'hours' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}
+                        >
+                            Horaires
+                        </button>
+                    </div>
+                </div>
+
+                {activeTab === 'menu' ? (
+                    <>
+                        <div className="flex justify-end mb-6">
+                            <button
+                                onClick={() => {
+                                    if (window.confirm('Attention : Cela va supprimer tous les éléments actuels et réinitialiser le menu avec les données par défaut. Continuer ?')) {
+                                        seedDatabase();
+                                    }
+                                }}
+                                className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 mr-4"
+                            >
+                                Réinitialiser le menu (Correction doublons)
+                            </button>
+                            <button
+                                onClick={() => setIsAdding(true)}
+                                className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 flex items-center"
+                            >
+                                <Plus size={20} className="mr-2" /> Ajouter un élément
+                            </button>
+                        </div>
+
+                        {isAdding && (
+                            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                                <div className="bg-white rounded-lg p-6 w-full max-w-lg">
+                                    <h2 className="text-xl font-bold mb-4">Ajouter un élément</h2>
+                                    <form onSubmit={handleAddItem} className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium">Nom</label>
+                                            <input
+                                                className="w-full border p-2 rounded"
+                                                value={newItem.name}
+                                                onChange={e => setNewItem({ ...newItem, name: e.target.value })}
+                                                required
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium">Ingrédients</label>
+                                            <textarea
+                                                className="w-full border p-2 rounded"
+                                                value={newItem.ingredients}
+                                                onChange={e => setNewItem({ ...newItem, ingredients: e.target.value })}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-medium">Prix</label>
+                                                <input
+                                                    className="w-full border p-2 rounded"
+                                                    value={newItem.price}
+                                                    onChange={e => setNewItem({ ...newItem, price: e.target.value })}
+                                                    required
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-medium">Catégorie</label>
+                                                <select
+                                                    className="w-full border p-2 rounded"
+                                                    value={newItem.category}
+                                                    onChange={e => setNewItem({ ...newItem, category: e.target.value })}
+                                                >
+                                                    {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div className="flex space-x-4">
+                                            <label className="flex items-center space-x-2 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={newItem.isVegetarian || false}
+                                                    onChange={e => setNewItem({ ...newItem, isVegetarian: e.target.checked })}
+                                                    className="rounded text-green-600 focus:ring-green-500"
+                                                />
+                                                <span className="text-sm font-medium text-gray-700">Végétarien</span>
+                                            </label>
+                                            <label className="flex items-center space-x-2 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={newItem.isPopular || false}
+                                                    onChange={e => setNewItem({ ...newItem, isPopular: e.target.checked })}
+                                                    className="rounded text-yellow-500 focus:ring-yellow-400"
+                                                />
+                                                <span className="text-sm font-medium text-gray-700">Populaire</span>
+                                            </label>
+                                        </div>
+                                        <div className="flex justify-end space-x-2">
+                                            <button type="button" onClick={() => setIsAdding(false)} className="px-4 py-2 border rounded">Annuler</button>
+                                            <button type="submit" className="px-4 py-2 bg-green-600 text-white rounded">Ajouter</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+
+                        {editingItem && (
+                            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                                <div className="bg-white rounded-lg p-6 w-full max-w-lg">
+                                    <h2 className="text-xl font-bold mb-4">Modifier l'élément</h2>
+                                    <form onSubmit={handleUpdateItem} className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium">Nom</label>
+                                            <input
+                                                className="w-full border p-2 rounded"
+                                                value={editingItem.name}
+                                                onChange={e => setEditingItem({ ...editingItem, name: e.target.value })}
+                                                required
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium">Ingrédients</label>
+                                            <textarea
+                                                className="w-full border p-2 rounded"
+                                                value={editingItem.ingredients}
+                                                onChange={e => setEditingItem({ ...editingItem, ingredients: e.target.value })}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-medium">Prix</label>
+                                                <input
+                                                    className="w-full border p-2 rounded"
+                                                    value={editingItem.price}
+                                                    onChange={e => setEditingItem({ ...editingItem, price: e.target.value })}
+                                                    required
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-medium">Catégorie</label>
+                                                <select
+                                                    className="w-full border p-2 rounded"
+                                                    value={editingItem.category}
+                                                    onChange={e => setEditingItem({ ...editingItem, category: e.target.value })}
+                                                >
+                                                    {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div className="flex space-x-4">
+                                            <label className="flex items-center space-x-2 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={editingItem.isVegetarian || false}
+                                                    onChange={e => setEditingItem({ ...editingItem, isVegetarian: e.target.checked })}
+                                                    className="rounded text-green-600 focus:ring-green-500"
+                                                />
+                                                <span className="text-sm font-medium text-gray-700">Végétarien</span>
+                                            </label>
+                                            <label className="flex items-center space-x-2 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={editingItem.isPopular || false}
+                                                    onChange={e => setEditingItem({ ...editingItem, isPopular: e.target.checked })}
+                                                    className="rounded text-yellow-500 focus:ring-yellow-400"
+                                                />
+                                                <span className="text-sm font-medium text-gray-700">Populaire</span>
+                                            </label>
+                                        </div>
+                                        <div className="flex justify-end space-x-2">
+                                            <button type="button" onClick={() => setEditingItem(null)} className="px-4 py-2 border rounded">Annuler</button>
+                                            <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded">Sauvegarder</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="space-y-4">
+                            {categories.map(category => (
+                                <CategorySection
+                                    key={category}
+                                    category={category}
+                                    items={filteredItems(category)}
+                                    onEdit={setEditingItem}
+                                    onDelete={handleDeleteItem}
+                                />
+                            ))}
+                        </div>
+                    </>
+                ) : (
+                    <div className="bg-white/95 p-6 rounded-lg shadow-md max-w-2xl mx-auto backdrop-blur-sm">
+                        <div className="flex items-center mb-6">
+                            <Clock className="text-red-600 mr-3" size={24} />
+                            <h2 className="text-2xl font-bold">Modifier les Horaires</h2>
+                        </div>
+
+                        {editingHours && (
+                            <form onSubmit={handleUpdateHours} className="space-y-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Lundi - Jeudi</label>
+                                    <input
+                                        className="w-full border p-3 rounded focus:ring-2 focus:ring-red-500 outline-none"
+                                        value={editingHours.week}
+                                        onChange={e => setEditingHours({ ...editingHours, week: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Vendredi - Samedi</label>
+                                    <input
+                                        className="w-full border p-3 rounded focus:ring-2 focus:ring-red-500 outline-none"
+                                        value={editingHours.weekend}
+                                        onChange={e => setEditingHours({ ...editingHours, weekend: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Dimanche</label>
+                                    <input
+                                        className="w-full border p-3 rounded focus:ring-2 focus:ring-red-500 outline-none"
+                                        value={editingHours.sunday}
+                                        onChange={e => setEditingHours({ ...editingHours, sunday: e.target.value })}
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    className="w-full bg-red-600 text-white py-3 rounded hover:bg-red-700 font-semibold flex justify-center items-center"
+                                >
+                                    <Save size={20} className="mr-2" /> Enregistrer les horaires
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Notification Toast */}
+            {notification.visible && (
+                <div className="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in-up flex items-center">
+                    <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
+                    {notification.message}
+                </div>
+            )}
+        </div>
+    );
+};
+
+interface CategorySectionProps {
+    category: string;
+    items: MenuItem[];
+    onEdit: (item: MenuItem) => void;
+    onDelete: (id: string) => void;
+}
+
+const CategorySection: React.FC<CategorySectionProps> = ({ category, items, onEdit, onDelete }) => {
+    const [isOpen, setIsOpen] = useState(false);
+
+    return (
+        <div className="bg-white/95 rounded-lg shadow-md backdrop-blur-sm overflow-hidden">
+            <button
+                onClick={() => setIsOpen(!isOpen)}
+                className="w-full flex justify-between items-center p-6 bg-white/50 hover:bg-gray-50 transition-colors text-left"
+            >
+                <h2 className="text-xl font-bold text-gray-800">{category}</h2>
+                <div className="flex items-center text-gray-500">
+                    <span className="mr-3 text-sm font-medium">{items.length} éléments</span>
+                    {isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                </div>
+            </button>
+
+            {isOpen && (
+                <div className="p-6 pt-0 border-t border-gray-100">
+                    <div className="grid grid-cols-1 gap-4 mt-4">
+                        {items.map(item => (
+                            <div key={item.id} className="flex justify-between items-center p-4 border rounded hover:bg-gray-50">
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="font-bold text-lg">{item.name}</h3>
+                                        {item.isVegetarian && <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Végé</span>}
+                                        {item.isPopular && <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">Populaire</span>}
+                                    </div>
+                                    <p className="text-gray-600">{item.ingredients}</p>
+                                    <p className="font-semibold text-red-600">{item.price} €</p>
+                                </div>
+                                <div className="flex space-x-2">
+                                    <button
+                                        onClick={() => onEdit(item)}
+                                        disabled={!item.id}
+                                        className={`p-2 rounded ${!item.id ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-100'}`}
+                                        title={!item.id ? "Veuillez d'abord initialiser la base de données" : "Modifier"}
+                                    >
+                                        <Edit size={20} />
+                                    </button>
+                                    <button
+                                        onClick={() => item.id && onDelete(item.id)}
+                                        disabled={!item.id}
+                                        className={`p-2 rounded ${!item.id ? 'text-gray-400 cursor-not-allowed' : 'text-red-600 hover:bg-red-100'}`}
+                                        title={!item.id ? "Veuillez d'abord initialiser la base de données" : "Supprimer"}
+                                    >
+                                        <Trash2 size={20} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                        {items.length === 0 && (
+                            <p className="text-gray-500 italic">Aucun élément dans cette catégorie.</p>
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default AdminDashboard;
