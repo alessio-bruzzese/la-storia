@@ -98,8 +98,8 @@ const AdminDashboard = () => {
             </div>
 
             <div className="relative z-10 container mx-auto px-4 py-8 pt-28">
-                <div className="flex justify-between items-center mb-8 bg-white/90 p-6 rounded-lg shadow-lg backdrop-blur-sm">
-                    <h1 className="text-3xl font-bold text-gray-800">Tableau de bord Administrateur</h1>
+                <div className="flex flex-col md:flex-row justify-between items-center mb-8 bg-white/90 p-6 rounded-lg shadow-lg backdrop-blur-sm gap-4">
+                    <h1 className="text-2xl md:text-3xl font-bold text-gray-800 text-center md:text-left">Tableau de bord Admin</h1>
                     <div className="flex space-x-2">
                         <button
                             onClick={() => setActiveTab('menu')}
@@ -296,7 +296,7 @@ const AdminDashboard = () => {
                         </div>
                     </>
                 ) : (
-                    <div className="bg-white/95 p-6 rounded-lg shadow-md max-w-2xl mx-auto backdrop-blur-sm">
+                    <div className="bg-white/95 p-4 md:p-6 rounded-lg shadow-md max-w-2xl mx-auto backdrop-blur-sm">
                         <div className="flex items-center mb-6">
                             <Clock className="text-red-600 mr-3" size={24} />
                             <h2 className="text-2xl font-bold">Modifier les Horaires</h2>
