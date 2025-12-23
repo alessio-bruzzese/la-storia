@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Menu, X, Phone } from 'lucide-react';
 import Logo from '../ui/Logo';
+import { useBanner } from '../../hooks/useBanner';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
+  const { banner } = useBanner();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -49,6 +51,15 @@ const Header = () => {
         <NavLink to="/" className="z-10">
           <Logo variant={logoVariant} />
         </NavLink>
+
+        {banner.isVisible && banner.message && (
+          <div className={`hidden lg:block px-4 py-1 rounded-full text-sm font-medium ${banner.type === 'error' ? 'bg-red-600 text-white' :
+            banner.type === 'warning' ? 'bg-yellow-500 text-white' :
+              'bg-blue-600 text-white'
+            }`}>
+            {banner.message}
+          </div>
+        )}
 
         <nav className="hidden md:flex items-center space-x-8">
           <NavLink

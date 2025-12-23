@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useMenu, MenuItem } from '../hooks/useMenu';
 import { useHours, Hours } from '../hooks/useHours';
+import { useBanner, BannerSettings } from '../hooks/useBanner';
 import { useAuth } from '../context/AuthContext';
 import { Navigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, Save, Loader2, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Edit, Trash2, Save, Loader2, Clock, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 
 const categories = [
     'Classiques',
@@ -20,6 +21,7 @@ const AdminDashboard = () => {
     const { user, loading: authLoading } = useAuth();
     const { menuItems, loading: menuLoading, addMenuItem, updateMenuItem, deleteMenuItem, seedDatabase } = useMenu();
     const { hours, updateHours } = useHours();
+    const { banner, updateBanner } = useBanner();
 
     const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
     const [isAdding, setIsAdding] = useState(false);
@@ -33,7 +35,8 @@ const AdminDashboard = () => {
     });
 
     const [editingHours, setEditingHours] = useState<Hours | null>(null);
-    const [activeTab, setActiveTab] = useState<'menu' | 'hours'>('menu');
+    const [editingBanner, setEditingBanner] = useState<BannerSettings | null>(null);
+    const [activeTab, setActiveTab] = useState<'menu' | 'hours' | 'banner'>('menu');
     const [notification, setNotification] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
 
     const showNotification = (message: string) => {
@@ -48,6 +51,12 @@ const AdminDashboard = () => {
             setEditingHours(hours);
         }
     }, [hours]);
+
+    useEffect(() => {
+        if (banner) {
+            setEditingBanner(banner);
+        }
+    }, [banner]);
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -88,6 +97,14 @@ const AdminDashboard = () => {
         }
     };
 
+    const handleUpdateBanner = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (editingBanner) {
+            await updateBanner(editingBanner);
+            showNotification('Bannière mise à jour avec succès !');
+        }
+    };
+
     const filteredItems = (category: string) => menuItems.filter(item => item.category === category);
 
     return (
@@ -116,6 +133,12 @@ const AdminDashboard = () => {
                             className={`px-4 py-2 rounded ${activeTab === 'hours' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}
                         >
                             Horaires
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('banner')}
+                            className={`px-4 py-2 rounded ${activeTab === 'banner' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}
+                        >
+                            Bannière
                         </button>
                     </div>
                 </div>
@@ -299,7 +322,7 @@ const AdminDashboard = () => {
                             ))}
                         </div>
                     </>
-                ) : (
+                ) : activeTab === 'hours' ? (
                     <div className="bg-white/95 p-4 md:p-6 rounded-lg shadow-md max-w-2xl mx-auto backdrop-blur-sm">
                         <div className="flex items-center mb-6">
                             <Clock className="text-red-600 mr-3" size={24} />
@@ -356,6 +379,84 @@ const AdminDashboard = () => {
                                     className="w-full bg-red-600 text-white py-3 rounded hover:bg-red-700 font-semibold flex justify-center items-center sticky bottom-4 shadow-lg"
                                 >
                                     <Save size={20} className="mr-2" /> Enregistrer les horaires
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                ) : (
+                    <div className="bg-white/95 p-4 md:p-6 rounded-lg shadow-md max-w-2xl mx-auto backdrop-blur-sm">
+                        <div className="flex items-center mb-6">
+                            <AlertCircle className="text-red-600 mr-3" size={24} />
+                            <h2 className="text-2xl font-bold">Bannière d'information</h2>
+                        </div>
+
+                        {editingBanner && (
+                            <form onSubmit={handleUpdateBanner} className="space-y-6">
+                                <div className="flex items-center space-x-3 p-4 bg-gray-50 rounded-lg border">
+                                    <input
+                                        type="checkbox"
+                                        id="bannerVisible"
+                                        className="w-5 h-5 text-red-600 rounded focus:ring-red-500"
+                                        checked={editingBanner.isVisible}
+                                        onChange={e => setEditingBanner({ ...editingBanner, isVisible: e.target.checked })}
+                                    />
+                                    <label htmlFor="bannerVisible" className="font-medium text-gray-700 cursor-pointer">
+                                        Afficher la bannière sur le site
+                                    </label>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                                    <textarea
+                                        className="w-full border p-3 rounded focus:ring-2 focus:ring-red-500 outline-none min-h-[100px]"
+                                        value={editingBanner.message}
+                                        onChange={e => setEditingBanner({ ...editingBanner, message: e.target.value })}
+                                        placeholder="Ex: Fermeture exceptionnelle le 24 décembre..."
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Type de message</label>
+                                    <div className="grid grid-cols-3 gap-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingBanner({ ...editingBanner, type: 'info' })}
+                                            className={`p-3 rounded border text-center ${editingBanner.type === 'info' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white hover:bg-gray-50'}`}
+                                        >
+                                            Info (Bleu)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingBanner({ ...editingBanner, type: 'warning' })}
+                                            className={`p-3 rounded border text-center ${editingBanner.type === 'warning' ? 'bg-yellow-500 text-white border-yellow-500' : 'bg-white hover:bg-gray-50'}`}
+                                        >
+                                            Attention (Jaune)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingBanner({ ...editingBanner, type: 'error' })}
+                                            className={`p-3 rounded border text-center ${editingBanner.type === 'error' ? 'bg-red-600 text-white border-red-600' : 'bg-white hover:bg-gray-50'}`}
+                                        >
+                                            Urgent (Rouge)
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="mt-8 pt-6 border-t">
+                                    <h3 className="text-sm font-medium text-gray-500 mb-4">Aperçu</h3>
+                                    <div className={`px-4 py-3 rounded shadow-sm flex items-center justify-center text-center font-medium ${editingBanner.type === 'error' ? 'bg-red-600 text-white' :
+                                            editingBanner.type === 'warning' ? 'bg-yellow-500 text-white' :
+                                                'bg-blue-600 text-white'
+                                        }`}>
+                                        <p>{editingBanner.message || "Votre message apparaîtra ici"}</p>
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    className="w-full bg-red-600 text-white py-3 rounded hover:bg-red-700 font-semibold flex justify-center items-center"
+                                >
+                                    <Save size={20} className="mr-2" /> Enregistrer la bannière
                                 </button>
                             </form>
                         )}
