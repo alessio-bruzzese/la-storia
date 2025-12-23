@@ -3,6 +3,7 @@ import { MapPin, Phone, Clock, Mail } from 'lucide-react';
 import SectionTitle from '../components/ui/SectionTitle';
 import Button from '../components/ui/Button';
 import { useHours } from '../hooks/useHours';
+import { groupHours } from '../lib/hours';
 
 function About() {
   const { hours } = useHours();
@@ -99,9 +100,11 @@ function About() {
                       <div className="text-gray-600 space-y-1 mt-1">
                         {hours ? (
                           <>
-                            <p>Lundi - Jeudi: {hours.week}</p>
-                            <p>Vendredi - Samedi: {hours.weekend}</p>
-                            <p>Dimanche: {hours.sunday}</p>
+                            {groupHours(hours).map((group, index) => (
+                              <p key={index}>
+                                {group.startDay === group.endDay ? group.startDay : `${group.startDay} - ${group.endDay}`}: {group.isOpen ? group.time : 'Fermé'}
+                              </p>
+                            ))}
                           </>
                         ) : (
                           <p>Chargement des horaires...</p>

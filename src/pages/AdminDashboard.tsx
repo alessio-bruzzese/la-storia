@@ -308,33 +308,52 @@ const AdminDashboard = () => {
 
                         {editingHours && (
                             <form onSubmit={handleUpdateHours} className="space-y-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Lundi - Jeudi</label>
-                                    <input
-                                        className="w-full border p-3 rounded focus:ring-2 focus:ring-red-500 outline-none"
-                                        value={editingHours.week}
-                                        onChange={e => setEditingHours({ ...editingHours, week: e.target.value })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Vendredi - Samedi</label>
-                                    <input
-                                        className="w-full border p-3 rounded focus:ring-2 focus:ring-red-500 outline-none"
-                                        value={editingHours.weekend}
-                                        onChange={e => setEditingHours({ ...editingHours, weekend: e.target.value })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Dimanche</label>
-                                    <input
-                                        className="w-full border p-3 rounded focus:ring-2 focus:ring-red-500 outline-none"
-                                        value={editingHours.sunday}
-                                        onChange={e => setEditingHours({ ...editingHours, sunday: e.target.value })}
-                                    />
-                                </div>
+                                {[
+                                    { key: 'monday', label: 'Lundi' },
+                                    { key: 'tuesday', label: 'Mardi' },
+                                    { key: 'wednesday', label: 'Mercredi' },
+                                    { key: 'thursday', label: 'Jeudi' },
+                                    { key: 'friday', label: 'Vendredi' },
+                                    { key: 'saturday', label: 'Samedi' },
+                                    { key: 'sunday', label: 'Dimanche' }
+                                ].map((day) => {
+                                    const dayKey = day.key as keyof Hours;
+                                    const daySchedule = editingHours[dayKey];
+
+                                    return (
+                                        <div key={day.key} className="p-4 border rounded-lg bg-gray-50">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <label className="font-semibold text-gray-800">{day.label}</label>
+                                                <label className="flex items-center cursor-pointer text-sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        className="mr-2 rounded text-red-600 focus:ring-red-500"
+                                                        checked={!daySchedule.isOpen}
+                                                        onChange={e => setEditingHours({
+                                                            ...editingHours,
+                                                            [dayKey]: { ...daySchedule, isOpen: !e.target.checked }
+                                                        })}
+                                                    />
+                                                    Fermé
+                                                </label>
+                                            </div>
+                                            <input
+                                                className={`w-full border p-2 rounded focus:ring-2 focus:ring-red-500 outline-none ${!daySchedule.isOpen ? 'bg-gray-200 text-gray-500' : 'bg-white'}`}
+                                                value={daySchedule.time}
+                                                onChange={e => setEditingHours({
+                                                    ...editingHours,
+                                                    [dayKey]: { ...daySchedule, time: e.target.value }
+                                                })}
+                                                disabled={!daySchedule.isOpen}
+                                                placeholder={!daySchedule.isOpen ? "Fermé" : "Ex: 11h30-14h30, 17h30-22h"}
+                                            />
+                                        </div>
+                                    );
+                                })}
+
                                 <button
                                     type="submit"
-                                    className="w-full bg-red-600 text-white py-3 rounded hover:bg-red-700 font-semibold flex justify-center items-center"
+                                    className="w-full bg-red-600 text-white py-3 rounded hover:bg-red-700 font-semibold flex justify-center items-center sticky bottom-4 shadow-lg"
                                 >
                                     <Save size={20} className="mr-2" /> Enregistrer les horaires
                                 </button>

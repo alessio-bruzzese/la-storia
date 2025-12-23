@@ -3,6 +3,7 @@ import SectionTitle from '../components/ui/SectionTitle';
 import Button from '../components/ui/Button';
 import { useState } from 'react';
 import { useHours } from '../hooks/useHours';
+import { groupHours } from '../lib/hours';
 
 const Contact = () => {
   const { hours } = useHours();
@@ -80,9 +81,11 @@ const Contact = () => {
                       <div className="text-gray-600 space-y-1 mt-1">
                         {hours ? (
                           <>
-                            <p>Lundi - Jeudi: {hours.week}</p>
-                            <p>Vendredi - Samedi: {hours.weekend}</p>
-                            <p>Dimanche: {hours.sunday}</p>
+                            {groupHours(hours).map((group, index) => (
+                              <p key={index}>
+                                {group.startDay === group.endDay ? group.startDay : `${group.startDay} - ${group.endDay}`}: {group.isOpen ? group.time : 'Fermé'}
+                              </p>
+                            ))}
                           </>
                         ) : (
                           <p>Chargement des horaires...</p>

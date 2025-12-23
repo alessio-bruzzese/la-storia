@@ -5,6 +5,7 @@ import Logo from '../ui/Logo';
 import LoginModal from '../admin/LoginModal';
 import { useAuth } from '../../context/AuthContext';
 import { useHours } from '../../hooks/useHours';
+import { groupHoursShort } from '../../lib/hours';
 
 const Footer = () => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -38,9 +39,11 @@ const Footer = () => {
               <div className="flex items-start">
                 <Clock size={20} className="mr-2 flex-shrink-0 mt-1" />
                 <div>
-                  <p>Lun-Jeu: {hours.week}</p>
-                  <p>Ven-Sam: {hours.weekend}</p>
-                  <p>Dimanche: {hours.sunday}</p>
+                  {groupHoursShort(hours).map((group, index) => (
+                    <p key={index}>
+                      {group.startDay === group.endDay ? group.startDay : `${group.startDay}-${group.endDay}`}: {group.isOpen ? group.time : 'Fermé'}
+                    </p>
+                  ))}
                 </div>
               </div>
             </div>

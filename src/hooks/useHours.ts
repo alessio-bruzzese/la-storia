@@ -2,16 +2,29 @@ import { useState, useEffect } from 'react';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
+export interface DaySchedule {
+    time: string;
+    isOpen: boolean;
+}
+
 export interface Hours {
-    week: string;
-    weekend: string;
-    sunday: string;
+    monday: DaySchedule;
+    tuesday: DaySchedule;
+    wednesday: DaySchedule;
+    thursday: DaySchedule;
+    friday: DaySchedule;
+    saturday: DaySchedule;
+    sunday: DaySchedule;
 }
 
 const defaultHours: Hours = {
-    week: "11h30-14h30, 17h30-22h",
-    weekend: "11h30-14h30, 17h30-22h30",
-    sunday: "17h30-22h"
+    monday: { time: "11h30-14h30, 17h30-22h", isOpen: true },
+    tuesday: { time: "11h30-14h30, 17h30-22h", isOpen: true },
+    wednesday: { time: "11h30-14h30, 17h30-22h", isOpen: true },
+    thursday: { time: "11h30-14h30, 17h30-22h", isOpen: true },
+    friday: { time: "11h30-14h30, 17h30-22h30", isOpen: true },
+    saturday: { time: "11h30-14h30, 17h30-22h30", isOpen: true },
+    sunday: { time: "17h30-22h", isOpen: true }
 };
 
 export const useHours = () => {
@@ -22,11 +35,16 @@ export const useHours = () => {
         const hoursRef = doc(db, 'settings', 'hours');
         const unsubscribe = onSnapshot(hoursRef, (docSnap) => {
             if (docSnap.exists()) {
-                setHours(docSnap.data() as Hours);
-            } else {
-                // If no doc exists, we can create it with defaults or just use defaults
-                // Let's just use defaults in state, but maybe we should save them to DB?
-                // For now, just keep default state.
+                // Check if the data is in the new format, if not, use default (or we could try to migrate)
+                const data = docSnap.data();
+                if (data.monday && typeof data.monday === 'object') {
+                    setHours(data as Hours);
+                } else {
+                    // Fallback or migration logic could go here if we wanted to be fancy
+                    // For now, if the structure doesn't match, we might just stick with defaults 
+                    // or let the user overwrite it in the admin panel.
+                    console.warn("Hours data format mismatch, using defaults or partial data");
+                }
             }
             setLoading(false);
         });
