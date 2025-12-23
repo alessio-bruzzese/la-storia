@@ -2,26 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { useMenu, MenuItem } from '../hooks/useMenu';
 import { useHours, Hours } from '../hooks/useHours';
 import { useBanner, BannerSettings } from '../hooks/useBanner';
+import { useCategories } from '../hooks/useCategories';
 import { useAuth } from '../context/AuthContext';
 import { Navigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, Save, Loader2, Clock, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, Save, Loader2, Clock, ChevronDown, ChevronUp, AlertCircle, List } from 'lucide-react';
 
-const categories = [
-    'Classiques',
-    'Pizzas by Flo',
-    'Spécialités Tomate',
-    'Spécialités Crème',
-    'Pizza du Mois',
-    'Pizzas Frites',
-    'Desserts',
-    'Boissons'
-];
+
 
 const AdminDashboard = () => {
     const { user, loading: authLoading } = useAuth();
     const { menuItems, loading: menuLoading, addMenuItem, updateMenuItem, deleteMenuItem, seedDatabase } = useMenu();
     const { hours, updateHours } = useHours();
     const { banner, updateBanner } = useBanner();
+    const { categories, addCategory, deleteCategory } = useCategories();
 
     const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
     const [isAdding, setIsAdding] = useState(false);
@@ -36,7 +29,8 @@ const AdminDashboard = () => {
 
     const [editingHours, setEditingHours] = useState<Hours | null>(null);
     const [editingBanner, setEditingBanner] = useState<BannerSettings | null>(null);
-    const [activeTab, setActiveTab] = useState<'menu' | 'hours' | 'banner'>('menu');
+    const [activeTab, setActiveTab] = useState<'menu' | 'hours' | 'banner' | 'categories'>('menu');
+    const [newCategory, setNewCategory] = useState('');
     const [notification, setNotification] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
 
     const showNotification = (message: string) => {
@@ -105,6 +99,22 @@ const AdminDashboard = () => {
         }
     };
 
+    const handleAddCategory = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (newCategory.trim()) {
+            await addCategory(newCategory.trim());
+            setNewCategory('');
+            showNotification('Catégorie ajoutée avec succès !');
+        }
+    };
+
+    const handleDeleteCategory = async (id: string) => {
+        if (window.confirm('Êtes-vous sûr de vouloir supprimer cette catégorie ?')) {
+            await deleteCategory(id);
+            showNotification('Catégorie supprimée avec succès !');
+        }
+    };
+
     const filteredItems = (category: string) => menuItems.filter(item => item.category === category);
 
     return (
@@ -139,6 +149,12 @@ const AdminDashboard = () => {
                             className={`px-4 py-2 rounded ${activeTab === 'banner' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}
                         >
                             Bannière
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('categories')}
+                            className={`px-4 py-2 rounded ${activeTab === 'categories' ? 'bg-red-600 text-white' : 'bg-gray-200'}`}
+                        >
+                            Catégories
                         </button>
                     </div>
                 </div>
@@ -204,7 +220,7 @@ const AdminDashboard = () => {
                                                     value={newItem.category}
                                                     onChange={e => setNewItem({ ...newItem, category: e.target.value })}
                                                 >
-                                                    {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                                                    {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.label}</option>)}
                                                 </select>
                                             </div>
                                         </div>
@@ -277,7 +293,7 @@ const AdminDashboard = () => {
                                                     value={editingItem.category}
                                                     onChange={e => setEditingItem({ ...editingItem, category: e.target.value })}
                                                 >
-                                                    {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                                                    {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.label}</option>)}
                                                 </select>
                                             </div>
                                         </div>
@@ -313,9 +329,9 @@ const AdminDashboard = () => {
                         <div className="space-y-4">
                             {categories.map(category => (
                                 <CategorySection
-                                    key={category}
-                                    category={category}
-                                    items={filteredItems(category)}
+                                    key={category.id}
+                                    category={category.label}
+                                    items={filteredItems(category.id)}
                                     onEdit={setEditingItem}
                                     onDelete={handleDeleteItem}
                                 />
@@ -383,7 +399,7 @@ const AdminDashboard = () => {
                             </form>
                         )}
                     </div>
-                ) : (
+                ) : activeTab === 'banner' ? (
                     <div className="bg-white/95 p-4 md:p-6 rounded-lg shadow-md max-w-2xl mx-auto backdrop-blur-sm">
                         <div className="flex items-center mb-6">
                             <AlertCircle className="text-red-600 mr-3" size={24} />
@@ -445,8 +461,8 @@ const AdminDashboard = () => {
                                 <div className="mt-8 pt-6 border-t">
                                     <h3 className="text-sm font-medium text-gray-500 mb-4">Aperçu</h3>
                                     <div className={`px-4 py-3 rounded shadow-sm flex items-center justify-center text-center font-medium ${editingBanner.type === 'error' ? 'bg-red-600 text-white' :
-                                            editingBanner.type === 'warning' ? 'bg-yellow-500 text-white' :
-                                                'bg-blue-600 text-white'
+                                        editingBanner.type === 'warning' ? 'bg-yellow-500 text-white' :
+                                            'bg-blue-600 text-white'
                                         }`}>
                                         <p>{editingBanner.message || "Votre message apparaîtra ici"}</p>
                                     </div>
@@ -460,6 +476,49 @@ const AdminDashboard = () => {
                                 </button>
                             </form>
                         )}
+                    </div>
+                ) : (
+                    <div className="bg-white/95 p-4 md:p-6 rounded-lg shadow-md max-w-2xl mx-auto backdrop-blur-sm">
+                        <div className="flex items-center mb-6">
+                            <List className="text-red-600 mr-3" size={24} />
+                            <h2 className="text-2xl font-bold">Gérer les Catégories</h2>
+                        </div>
+
+                        <div className="space-y-6">
+                            <form onSubmit={handleAddCategory} className="flex gap-2">
+                                <input
+                                    className="flex-grow border p-2 rounded"
+                                    value={newCategory}
+                                    onChange={e => setNewCategory(e.target.value)}
+                                    placeholder="Nouvelle catégorie..."
+                                    required
+                                />
+                                <button
+                                    type="submit"
+                                    className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 flex items-center"
+                                >
+                                    <Plus size={20} className="mr-2" /> Ajouter
+                                </button>
+                            </form>
+
+                            <div className="space-y-2">
+                                {categories.map((category) => (
+                                    <div key={category.id} className="flex justify-between items-center p-3 bg-gray-50 rounded border">
+                                        <span className="font-medium">{category.label}</span>
+                                        <button
+                                            onClick={() => handleDeleteCategory(category.id)}
+                                            className="text-red-600 hover:bg-red-100 p-2 rounded"
+                                            title="Supprimer"
+                                        >
+                                            <Trash2 size={20} />
+                                        </button>
+                                    </div>
+                                ))}
+                                {categories.length === 0 && (
+                                    <p className="text-gray-500 italic text-center py-4">Aucune catégorie définie.</p>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>

@@ -53,7 +53,7 @@ const Header = () => {
         </NavLink>
 
         {banner.isVisible && banner.message && (
-          <div className={`hidden lg:block px-4 py-1 rounded-full text-sm font-medium ${banner.type === 'error' ? 'bg-red-600 text-white' :
+          <div className={`hidden lg:block px-4 py-1 rounded-full text-sm font-medium max-w-md ${banner.type === 'error' ? 'bg-red-600 text-white' :
             banner.type === 'warning' ? 'bg-yellow-500 text-white' :
               'bg-blue-600 text-white'
             }`}>
