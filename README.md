@@ -2,7 +2,7 @@
 
 Site vitrine d'une pizzeria de Vitrolles, avec un espace admin pour que le restaurant mette à jour son menu et ses horaires sans toucher au code.
 
-**Site en ligne : [la-storia.vercel.app](https://la-storia.vercel.app)**
+**Site en ligne : [la-storia-vitrolles.com](https://la-storia-vitrolles.com)**
 
 ![Page d'accueil](docs/accueil.jpg)
 

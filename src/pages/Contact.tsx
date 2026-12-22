@@ -68,8 +68,8 @@ const Contact = () => {
                     <div>
                       <p className="font-medium">Email</p>
                       <p className="text-gray-600">
-                        <a href="mailto:contact@pizzeria-lastoria.fr" className="hover:text-red-700 transition-colors">
-                          contact@pizzeria-lastoria.fr
+                        <a href="mailto:maisonbotella@gmail.com" className="hover:text-red-700 transition-colors">
+                          maisonbotella@gmail.com
                         </a>
                       </p>
                     </div>
@@ -95,7 +95,7 @@ const Contact = () => {
                   </li>
                 </ul>
                 <div className="mt-6">
-                  <Button href="https://pizzeria-lastoria.fr" variant="primary">
+                  <Button href="https://la-storia-vitrolles.com" variant="primary">
                     Réserver en ligne
                   </Button>
                 </div>
